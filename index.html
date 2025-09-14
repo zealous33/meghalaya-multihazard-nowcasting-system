@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meghalaya Weather Forecasting & Multi-Hazard Detection System</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Header -->
+        <header class="header">
+            <div class="container">
+                <div class="header-content">
+                    <h1>Meghalaya Weather Forecasting & Multi-Hazard Detection System</h1>
+                    <div class="status-indicators">
+                        <div class="status status--success">System Online</div>
+                        <div class="status status--info">Last Update: <span id="lastUpdate">Loading...</span></div>
+                        <div class="realtime-clock" id="realtimeClock">Loading...</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="nav">
+            <div class="container">
+                <div class="nav-tabs">
+                    <button class="nav-tab active" data-tab="overview">Overview</button>
+                    <button class="nav-tab" data-tab="realtime">Real-time Data</button>
+                    <button class="nav-tab" data-tab="forecasting">Forecasting</button>
+                    <button class="nav-tab" data-tab="warnings">Early Warnings</button>
+                    <button class="nav-tab" data-tab="accuracy">Model Accuracy</button>
+                    <button class="nav-tab" data-tab="novelties">Novelties</button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="container">
+                <!-- Overview Tab -->
+                <div class="tab-content active" id="overview">
+                    <div class="overview-grid">
+                        <div class="map-section">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>Interactive Station Map</h3>
+                                </div>
+                                <div class="card__body">
+                                    <div id="map" class="map-container"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="summary-section">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>Current Weather Summary</h3>
+                                </div>
+                                <div class="card__body">
+                                    <div class="weather-summary" id="weatherSummary">
+                                        <div class="summary-item">
+                                            <span class="label">Active Stations:</span>
+                                            <span class="value" id="activeStations">10</span>
+                                        </div>
+                                        <div class="summary-item">
+                                            <span class="label">Avg Temperature:</span>
+                                            <span class="value" id="avgTemp">21.5°C</span>
+                                        </div>
+                                        <div class="summary-item">
+                                            <span class="label">Rainfall Detected:</span>
+                                            <span class="value" id="rainfallStations">2 stations</span>
+                                        </div>
+                                        <div class="summary-item">
+                                            <span class="label">Active Alerts:</span>
+                                            <span class="value" id="activeAlerts">1</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>Quick Alerts</h3>
+                                </div>
+                                <div class="card__body">
+                                    <div id="quickAlerts" class="alerts-preview"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Real-time Data Tab -->
+                <div class="tab-content" id="realtime">
+                    <div class="realtime-controls">
+                        <div class="form-group">
+                            <label class="form-label" for="stationSelect">Select Station:</label>
+                            <select id="stationSelect" class="form-control">
+                                <option value="Shillong">Shillong</option>
+                                <option value="Cherrapunjee">Cherrapunjee</option>
+                                <option value="Tura">Tura</option>
+                                <option value="Jowai">Jowai</option>
+                                <option value="Nongstoin">Nongstoin</option>
+                                <option value="Williamnagar">Williamnagar</option>
+                                <option value="Baghmara">Baghmara</option>
+                                <option value="Mairang">Mairang</option>
+                                <option value="Mawkyrwat">Mawkyrwat</option>
+                                <option value="Nongpoh">Nongpoh</option>
+                            </select>
+                        </div>
+                        <div class="refresh-indicator">
+                            <span id="refreshCountdown">Next update in: 15s</span>
+                        </div>
+                    </div>
+                    
+                    <div class="realtime-grid">
+                        <div class="chart-section">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>Temperature & Humidity Trends</h3>
+                                </div>
+                                <div class="card__body">
+                                    <div class="chart-container" style="position: relative; height: 300px;">
+                                        <canvas id="tempHumidityChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="chart-section">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>Wind Speed & Pressure</h3>
+                                </div>
+                                <div class="card__body">
+                                    <div class="chart-container" style="position: relative; height: 300px;">
+                                        <canvas id="windPressureChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="data-table-section">
+                        <div class="card">
+                            <div class="card__header">
+                                <h3>Real-time Station Data</h3>
+                            </div>
+                            <div class="card__body">
+                                <div class="table-container">
+                                    <table id="stationDataTable" class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Station</th>
+                                                <th>Temp (°C)</th>
+                                                <th>Humidity (%)</th>
+                                                <th>Rainfall (mm)</th>
+                                                <th>Wind Speed (km/h)</th>
+                                                <th>Pressure (hPa)</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="correlation-section">
+                        <div class="card">
+                            <div class="card__header">
+                                <h3>Parameter Correlation Matrix</h3>
+                            </div>
+                            <div class="card__body">
+                                <img src="https://ppl-ai-code-interpreter-files.s3.amazonaws.com/web/direct-files/106ddd5dfa31dff1f8821eed945ac1df/bda6def1-6352-4451-8e70-bdee83ba5acb/2c5673b4.png" alt="Weather Parameter Correlation Matrix" class="correlation-image">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Forecasting Tab -->
+                <div class="tab-content" id="forecasting">
+                    <div class="forecast-controls">
+                        <div class="form-group">
+                            <label class="form-label" for="modelSelect">Forecast Model:</label>
+                            <select id="modelSelect" class="form-control">
+                                <option value="ensemble">Ensemble (Best)</option>
+                                <option value="lstm">LSTM+Physics</option>
+                                <option value="rf">Random Forest</option>
+                                <option value="arima">ARIMA</option>
+                            </select>
+                        </div>
+                        <button class="btn btn--primary" id="downloadForecast">Download Forecast Data</button>
+                    </div>
+
+                    <div class="forecast-grid">
+                        <div class="forecast-chart">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>7-Day Temperature Forecast</h3>
+                                </div>
+                                <div class="card__body">
+                                    <div class="chart-container" style="position: relative; height: 350px;">
+                                        <canvas id="forecastChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="forecast-details">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>Forecast Summary</h3>
+                                </div>
+                                <div class="card__body">
+                                    <div id="forecastSummary" class="forecast-cards"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Early Warnings Tab -->
+                <div class="tab-content" id="warnings">
+                    <div class="warnings-grid">
+                        <div class="hazard-panels">
+                            <div class="hazard-panel" id="landslidePanel">
+                                <div class="hazard-icon">🏔️</div>
+                                <div class="hazard-info">
+                                    <h4>Landslide Risk</h4>
+                                    <div class="risk-level" id="landslideRisk">MODERATE</div>
+                                    <p id="landslideMessage">Moderate landslide risk due to recent rainfall in hilly areas</p>
+                                </div>
+                            </div>
+
+                            <div class="hazard-panel" id="droughtPanel">
+                                <div class="hazard-icon">🌵</div>
+                                <div class="hazard-info">
+                                    <h4>Drought Risk</h4>
+                                    <div class="risk-level" id="droughtRisk">LOW</div>
+                                    <p id="droughtMessage">No drought conditions detected</p>
+                                </div>
+                            </div>
+
+                            <div class="hazard-panel" id="firePanel">
+                                <div class="hazard-icon">🔥</div>
+                                <div class="hazard-info">
+                                    <h4>Forest Fire Risk</h4>
+                                    <div class="risk-level" id="fireRisk">LOW</div>
+                                    <p id="fireMessage">Low forest fire risk due to adequate moisture</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alerts-timeline">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>Recent Alerts Timeline</h3>
+                                </div>
+                                <div class="card__body">
+                                    <div id="alertsTimeline" class="timeline"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Model Accuracy Tab -->
+                <div class="tab-content" id="accuracy">
+                    <div class="accuracy-grid">
+                        <div class="metrics-overview">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>Model Performance Metrics</h3>
+                                </div>
+                                <div class="card__body">
+                                    <div class="metrics-cards" id="metricsCards"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accuracy-chart">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>Model Accuracy Comparison</h3>
+                                </div>
+                                <div class="card__body">
+                                    <img src="https://ppl-ai-code-interpreter-files.s3.amazonaws.com/web/direct-files/106ddd5dfa31dff1f8821eed945ac1df/cc727354-2168-4b23-99b7-c0a5297c5c8f/2c5673b4.png" alt="Model Accuracy Comparison" class="accuracy-image">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="temperature-heatmap">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>Spatial Temperature Distribution</h3>
+                                </div>
+                                <div class="card__body">
+                                    <img src="https://ppl-ai-code-interpreter-files.s3.amazonaws.com/web/direct-files/106ddd5dfa31dff1f8821eed945ac1df/dc4491e8-4a7e-401f-9e44-caee6df00190/2c5673b4.png" alt="Temperature Distribution Heatmap" class="heatmap-image">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Novelties Tab -->
+                <div class="tab-content" id="novelties">
+                    <div class="novelties-grid">
+                        <div class="innovations-section">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>System Innovations & Updates</h3>
+                                </div>
+                                <div class="card__body">
+                                    <div id="innovationsList" class="innovations-list"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="anomaly-section">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>Anomaly Detection Results</h3>
+                                </div>
+                                <div class="card__body">
+                                    <div id="anomalyResults">
+                                        <p>No significant anomalies detected in the current data window.</p>
+                                        <div class="anomaly-stats">
+                                            <div class="stat-item">
+                                                <span class="label">Last Anomaly:</span>
+                                                <span class="value">Sept 12, 2025</span>
+                                            </div>
+                                            <div class="stat-item">
+                                                <span class="label">Anomaly Type:</span>
+                                                <span class="value">Temperature Spike</span>
+                                            </div>
+                                            <div class="stat-item">
+                                                <span class="label">Affected Station:</span>
+                                                <span class="value">Tura</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="documentation-section">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>Technical Documentation</h3>
+                                </div>
+                                <div class="card__body">
+                                    <div class="doc-links">
+                                        <a href="#" target="_blank" class="doc-link">
+                                            <h5>Model Architecture Guide</h5>
+                                            <p>Detailed documentation of the hybrid ML+Physics models</p>
+                                        </a>
+                                        <a href="#" target="_blank" class="doc-link">
+                                            <h5>API Reference</h5>
+                                            <p>Complete API documentation for data access and integration</p>
+                                        </a>
+                                        <a href="#" target="_blank" class="doc-link">
+                                            <h5>Deployment Manual</h5>
+                                            <p>Installation and configuration guide for hybrid AWS</p>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Station Info Modal -->
+        <div class="modal hidden" id="stationModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modalStationName">Station Details</h3>
+                    <button class="modal-close" id="closeModal">&times;</button>
+                </div>
+                <div class="modal-body" id="modalStationDetails">
+                    <!-- Station details will be populated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
